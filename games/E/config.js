@@ -1,6 +1,6 @@
 games.E={
   name:"학교 탈출",title:"학교 탈출 대작전",field:"제한 시간",unit:"초",
-  min:60,max:300,step:15,value:150,hit:20,radius:20,
+  min:60,max:300,increment:15,value:150,hit:20,radius:20,
   special:"지나온 길에 발자국 남기기",
   guide:"방향키로 친구를 찾아가세요. 문제를 풀면 열쇠를 받아요.",
   tip:"쉬움은 열쇠 1개, 보통은 2개, 도전은 3개예요. 오답을 골라도 친구에게 다시 갈 수 있어요.",
