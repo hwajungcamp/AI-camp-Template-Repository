@@ -14,8 +14,10 @@ const icons=Object.fromEntries(readdirSync('vendor/lucide/icons').filter(n=>n.en
   if(!/^[a-z0-9-]+\.svg$/.test(file)||/<(?!\/?(?:svg|path|circle|ellipse|rect|line|polyline|polygon|g)\b)|\bon\w+=|href=|url\(/i.test(svg))throw Error(file);
   return [file.slice(0,-4),svg];
 }));
-const needed=['flame','zap','snowflake','shield','wind','magnet','heart','sparkles','save','folder-open','image-plus'];
-const used=Object.fromEntries(needed.map(name=>{if(!icons[name])throw Error(name);return [name,icons[name]];}));
+// 소스의 따옴표 안에 이름이 적힌 아이콘만 넣습니다. 새 스킬 카드의 아이콘도 자동으로 들어갑니다.
+const words=new Set([...controls,...Object.entries(list).flatMap(([k,files])=>files.map(file=>'games/'+k+'/'+file))]
+  .flatMap(f=>read(f+'.js').split(/["'`]/)));
+const used=Object.fromEntries(Object.entries(icons).filter(([name])=>words.has(name)));
 const loader='const icons='+JSON.stringify(used)+';\n';
 mkdirSync('dist',{recursive:true});mkdirSync('tools',{recursive:true});
 const results=new Map();

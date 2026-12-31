@@ -35,6 +35,9 @@ function route(p,q){
   }
   throw Error("열쇠나 출구까지 갈 수 없습니다.");
 }
+const pictures=JSON.parse(read("dist/B.html").match(/const icons=(\{.*\});/)[1]);
+for(const name of ["save","folder-open","image-plus"])assert(pictures[name],name);
+for(const [title,,name] of B.cards)assert(pictures[name],title+" 카드의 아이콘 '"+name+"'이 없습니다. tools/icon-catalog.html에 있는 이름을 쓰세요.");
 const player=baseHero(),idle={x:0,y:0,pointer:null};
 for(const diff of [0,1,2])for(const bonus of [false,true])for(const skill of ["haste","guard","boost"]){
   const h={...player,skill};
