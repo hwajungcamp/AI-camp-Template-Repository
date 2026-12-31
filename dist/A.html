@@ -1203,6 +1203,25 @@ function finish([won,text,caption]){
   overlay(game.name,caption||(won?"미션 성공!":"다시 도전!"),text,"한 판 더  ↻");
   paint();
 }
+// 오류가 난 줄을 합치기 전 소스 파일과 줄 번호로 바꿉니다.
+function sourceOf(error){
+  const lines=document.scripts[document.scripts.length-1].textContent.split("\n");
+  const row=e=>Number(String(e?.stack).split("\n").map(t=>/:(\d+):\d+/.exec(t)).find(Boolean)?.[1]);
+  const start=row(new Error("기준 줄"))-lines.findIndex(t=>t.includes('Error("기준 줄")')),at=row(error)-start;
+  for(let i=at;i>=0;i--){
+    const file=/^\/\/ ((?:assets|core|games|ui)\/[\w/-]+\.js)$/.exec(lines[i]);
+    if(file)return " ("+file[1]+" "+(at-i)+"번째 줄)";
+  }
+  return "";
+}
+// 코드 오류가 나면 조용히 멈추지 않고 이유를 화면에 보여 줍니다.
+function crash(error){
+  console.error(error);stopFrame();phase="crashed";
+  // 그리던 도중에 멈춰도 다음 판 그림이 밀리지 않게 화면 상태를 되돌립니다.
+  for(let i=0;i<9;i++)ctx.restore();
+  overlay("코드 오류","게임이 멈췄어요",mode+"팀 · "+(error?.message||error)+sourceOf(error),"처음부터  ↻");
+}
+function safely(run){try{run();}catch(error){crash(error);}}
 function promptChoice(prompt){
   stopFrame();phase="choice";paint();$("cover").hidden=true;
   $("question").hidden=false;$("who").textContent=prompt.tag;$("ask").textContent=prompt.message;
@@ -1213,12 +1232,13 @@ function promptChoice(prompt){
       const card=prompt.cards[i],desc=document.createElement("small");
       desc.textContent=card[1];b.prepend(icon(card[2]));b.append(desc);
     }
-    b.onclick=()=>{prompt.choose(i);resume();};
+    b.onclick=()=>safely(()=>{prompt.choose(i);resume();});
     $("answers").append(b);
   });
   $("answers").firstElementChild.focus({preventScroll:true});
 }
-function loop(now) {
+const loop=now=>safely(()=>tick(now));
+function tick(now) {
   if(phase!=="running")return;
   const dt=clamp((now-previous)/1000,0,.06);previous=now;
   const {x,y}=state.p;
@@ -1236,11 +1256,13 @@ function resume(){
 }
 function start(fresh=false){
   if(loading)return;
-  if(fresh||phase!=="paused"){
-    roundHero=currentHero();
-    state={...game.init(config,roundHero),dir:1,walk:false,elapsed:0};sparks=[];
-  }
-  sfx("click");resume();
+  safely(()=>{
+    if(fresh||phase!=="paused"){
+      roundHero=currentHero();
+      state={...game.init(config,roundHero),dir:1,walk:false,elapsed:0};sparks=[];
+    }
+    sfx("click");resume();
+  });
 }
 function pause(){
   if(phase!=="running")return;
@@ -1465,7 +1487,7 @@ async function boot(){
   }
   for(const k of modes) {
     const b=document.createElement("button"),badge=document.createElement("b");
-    badge.textContent=k;b.dataset.mode=k;b.append(badge,games[k].name);b.onclick=()=>switchMode(k);
+    badge.textContent=k;b.dataset.mode=k;b.append(badge,games[k].name);b.onclick=()=>safely(()=>switchMode(k));
     $(modes.length>3&&"DE".includes(k)?"backups":"tabs").append(b);
     const l=document.createElement("label"),cb=document.createElement("input");
     cb.type="checkbox";cb.value=k;cb.checked="ABC".includes(k);
@@ -1483,7 +1505,7 @@ async function boot(){
     $("footer").textContent="친구와 한 판씩 번갈아 가며 도전해 보세요.";
   }
   if(isPrep)$("brandText").textContent="캔바 캐릭터 공방";
-  switchMode(mode);busy(false);
+  safely(()=>switchMode(mode));busy(false);
 }
 boot().catch(e=>{console.error(e);notify("파일을 열 수 없어요. 원본 게임을 다시 열어 주세요.");});
 window.addEventListener("beforeunload",e=>{

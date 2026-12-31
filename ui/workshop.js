@@ -70,7 +70,7 @@ async function boot(){
   }
   for(const k of modes) {
     const b=document.createElement("button"),badge=document.createElement("b");
-    badge.textContent=k;b.dataset.mode=k;b.append(badge,games[k].name);b.onclick=()=>switchMode(k);
+    badge.textContent=k;b.dataset.mode=k;b.append(badge,games[k].name);b.onclick=()=>safely(()=>switchMode(k));
     $(modes.length>3&&"DE".includes(k)?"backups":"tabs").append(b);
     const l=document.createElement("label"),cb=document.createElement("input");
     cb.type="checkbox";cb.value=k;cb.checked="ABC".includes(k);
@@ -88,7 +88,7 @@ async function boot(){
     $("footer").textContent="친구와 한 판씩 번갈아 가며 도전해 보세요.";
   }
   if(isPrep)$("brandText").textContent="캔바 캐릭터 공방";
-  switchMode(mode);busy(false);
+  safely(()=>switchMode(mode));busy(false);
 }
 boot().catch(e=>{console.error(e);notify("파일을 열 수 없어요. 원본 게임을 다시 열어 주세요.");});
 window.addEventListener("beforeunload",e=>{
