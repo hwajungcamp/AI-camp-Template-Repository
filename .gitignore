@@ -1,0 +1,22 @@
+# 학생별 저장물은 로컬에서만 관리
+private/
+student-work/
+camp-*.json
+camp-*.html
+hero-*.png
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.zip
+.env*
+node_modules/
+.DS_Store
+Thumbs.db
+__pycache__/
+characters.json
+*.camp.json
+camp-*/
+학생작품/
+.playwright/
+*.log
