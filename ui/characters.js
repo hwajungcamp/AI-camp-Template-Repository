@@ -108,18 +108,24 @@ async function addFiles(files){
   if(!editing||loading||!files.length)return;
   const t=team;pause();busy(true);
   let ok=0,skipped=0;
+  const auto={cut:0,blend:0};
   try{
     for(const file of files){
       if(t.heroes.length>=LIMIT+2){skipped++;continue;}
       try{
         const h=baseHero(mode+"-친구 "+(t.heroes.length-1));
         h.id="pic-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,11);
-        h.source=await photo(file);t.heroes.push(await readyHero(h));
+        h.source=await photo(file);
+        const found=await autoCut(h);
+        t.heroes.push(await readyHero(h));if(found)auto[found]++;
         pickHero(t.heroes.length-1);ok++;dirty=true;
       }catch{skipped++;}
     }
     roster();reset();
-    notify(ok+"장 추가"+(skipped?" · "+skipped+"장 제외. 최대 48장, 5MB 이하의 PNG를 확인하세요.":" · 편집에서 배경과 능력을 바꿔 보세요."));
+    notify(ok+"장 추가"+(skipped?" · "+skipped+"장 제외. 최대 48장, 5MB 이하의 PNG를 확인하세요.":
+      auto.blend?" · "+auto.blend+"장은 몸과 배경색이 비슷해 배경을 남겼어요. 캔바에서 배경색을 바꿔 보세요.":
+      auto.cut?" · 단색 배경을 지웠어요. 몸이 지워졌다면 편집에서 배경 지우기를 꺼 주세요.":
+      " · 편집에서 배경과 능력을 바꿔 보세요."));
   }finally{busy(false);}
   if(ok===1&&!skipped)await editHero();
 }

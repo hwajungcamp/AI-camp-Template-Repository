@@ -54,6 +54,15 @@ function trim(data,w,h,hero){
       if(i%w)mark(i-1);if(i%w<w-1)mark(i+1);
       if(i>=w)mark(i-w);if(i<w*(h-1))mark(i+w);
     }
+    // 배경과 섞인 테두리가 남지 않게 경계 두 픽셀만 더 너그럽게 지웁니다. 연한 색 몸은 남습니다.
+    const clear=(i,inside)=>inside&&data[i*4+3]<12;
+    for(let n=0;n<2;n++){
+      const edge=[];
+      for(let i=0;i<w*h;i++)
+        if(data[i*4+3]>=12&&(clear(i-1,i%w)||clear(i+1,i%w<w-1)||clear(i-w,i>=w)||clear(i+w,i<w*(h-1)))&&
+          rgb.every((v,j)=>Math.abs(data[i*4+j]-v)<=110))edge.push(i);
+      for(const i of edge)data[i*4+3]=0;
+    }
   }
   let l=w,r=-1,t=h,b=-1;
   for(let i=0;i<w*h;i++)if(data[i*4+3]>=12){
@@ -72,6 +81,20 @@ function processImage(im,hero){
   const ratio=256/Math.max(w,h),d=canvasOf(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)));
   d.getContext("2d").drawImage(c,x,y,w,h,0,0,d.width,d.height);
   return d;
+}
+// 네 모서리가 같은 불투명한 색이면 배경으로 보고 지우기를 켭니다. 몸까지 사라질 그림은 그대로 둡니다.
+async function autoCut(hero){
+  const im=await decodePng(hero.source),w=im.width,h=im.height,q=canvasOf(w,h).getContext("2d");
+  q.drawImage(im,0,0);
+  const {data}=q.getImageData(0,0,w,h);
+  const [first,...rest]=[0,w-1,w*(h-1),w*h-1].map(i=>[...data.subarray(i*4,i*4+4)]);
+  if(first[3]<250||rest.some(p=>p.some((v,j)=>Math.abs(v-first[j])>12)))return "";
+  const color="#"+first.slice(0,3).map(v=>v.toString(16).padStart(2,"0")).join("");
+  try{trim(data,w,h,{...hero,cut:true,color});}catch{return "blend";}
+  let left=0;
+  for(let i=3;i<data.length;i+=4)if(data[i]>=12)left++;
+  if(left<w*h*.03)return "blend";
+  Object.assign(hero,{cut:true,color});return "cut";
 }
 async function readyHero(hero){
   if(hero.source){

@@ -101,4 +101,12 @@ for(const i of [6,7,8,11,13,16,17,18])bytes[i*4]=0;
 assert.equal(trim(bytes,5,5,{...player,cut:true}).join(","),"1,1,3,3");
 assert(bytes[12*4+3]===255&&bytes[3]===0);
 assert.throws(()=>trim(new Uint8ClampedArray(16),2,2,player));
+// 배경과 섞인 회색 테두리는 지우고, 외곽선 없는 연한 색 몸은 경계 두 픽셀만 잃습니다.
+const picture=(n,color)=>{
+  const d=new Uint8ClampedArray(n*n*4).fill(255);
+  for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++)d.set(color(x,y),(y*n+x)*4);
+  return d;
+};
+assert.equal(trim(picture(5,(x,y)=>x===2&&y===2?[20,20,20]:[180,180,180]),5,5,{...player,cut:true}).join(","),"2,2,1,1");
+assert.equal(trim(picture(9,()=>[255,242,179]),9,9,{...player,cut:true}).join(","),"3,3,3,3");
 console.log("통과 · 5개 게임, 난이도·능력·특수 규칙 18개 조합, 충돌·승패·미로·배경 제거·배포 구성");
