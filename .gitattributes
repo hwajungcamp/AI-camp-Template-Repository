@@ -1,0 +1,5 @@
+* text=auto eol=lf
+vendor/** -text
+dist/*.html linguist-generated
+index.html linguist-generated
+tools/character-prep.html linguist-generated
