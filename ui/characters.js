@@ -124,7 +124,7 @@ async function addFiles(files){
     roster();reset();
     notify(ok+"장 추가"+(skipped?" · "+skipped+"장 제외. 최대 48장, 5MB 이하의 PNG를 확인하세요.":
       auto.blend?" · "+auto.blend+"장은 몸과 배경색이 비슷해 배경을 남겼어요. 캔바에서 배경색을 바꿔 보세요.":
-      auto.cut?" · 단색 배경을 지웠어요. 몸이 지워졌다면 편집에서 배경 지우기를 꺼 주세요.":
+      auto.cut?" · 단색 배경을 지웠어요. 편집에서 되돌릴 수 있어요.":
       " · 편집에서 배경과 능력을 바꿔 보세요."));
   }finally{busy(false);}
   if(ok===1&&!skipped)await editHero();

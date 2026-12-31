@@ -194,6 +194,7 @@ body[data-mode=A] .cover:not(.rest) #start{margin-top:13px}
    <div class="row field"><label id="targetLabel" for="target"></label><output id="quantity" for="target"></output></div>
    <input id="target" type="range">
    <label class="check"><input type="checkbox" id="bonus"><span id="special"></span></label>
+   <label class="check" id="friendsRow"><input type="checkbox" id="friends"><span id="friendsText"></span></label>
   </section>
   <section class="panel" id="rulesInfo" hidden><h2>이번 판 규칙</h2><p id="rulesText"></p></section>
  </aside>
@@ -992,6 +993,7 @@ games.B={
   name:"서바이벌",title:"운동장 몬스터 생존기",field:"탐사 시간",unit:"초",
   min:30,max:180,increment:15,value:120,hit:16,radius:24,
   special:"마지막 20초에 대왕 몬스터 등장",
+  friends:"친구 그림이 몬스터로 등장",
   guide:"방향키나 화면을 눌러 이동해요. 공격은 자동이에요.",
   tip:"보석을 모아 레벨 업! 카드 3장 중 하나를 골라요. 보스가 나오면 가까이 다가가 공격을 유도하세요.",
   statNote:"속도는 이동, 힘은 발사 간격, 체력은 시작 생명에 영향을 줘요.",
@@ -1069,7 +1071,7 @@ Object.assign(games.B,{
     const side=Math.floor(rand(0,4)),n=++g.spawned;
     const big=n%6===0,quick=!big&&n%3===0;
     const m={x:side<2?side*(W+20)-10:rand(20,W-20),y:side<2?rand(75,450):side===2?52:H+10,
-      r:big?22:quick?13:17,hp:big?3:1,speed:level.speed*(big?.74:quick?1.5:1)*(1+.4*(1-g.time/s.target))};
+      r:big?22:quick?13:17,hp:big?3:1,speed:level.speed*(big?.74:quick?1.5:1)*(1+.4*(1-g.time/s.target)),look:n};
     if(near(m,g.p,135)){m.x=W-m.x;m.y=H+50-m.y;}
     g.foes.push(m);
   },
@@ -1079,7 +1081,7 @@ Object.assign(games.B,{
     movePlayer(g.p,c,dt,(152+18*h.speed)*g.pace*(h.skill==="haste"?1.2:1));
     if(s.bonus&&!g.bossSpawned&&g.time<=20){
       g.bossSpawned=true;
-      g.foes.push({x:g.p.x<400?720:80,y:75,r:32,speed:level.speed*.76,hp:level.bossHp,boss:true});
+      g.foes.push({x:g.p.x<400?720:80,y:75,r:32,speed:level.speed*.76,hp:level.bossHp,boss:true,look:0});
       sfx("level");
     }
     if(g.tick<=0&&g.foes.length<38){
@@ -1130,10 +1132,15 @@ Object.assign(games.B,{
         options:draw.map(x=>x[0]),cards:draw,choose:i=>{draw[i][3](g);g.xp-=g.level+2;g.level++;}};
     }
   },
-  draw(g){
+  draw(g,s){
     showSkills(g);
+    // 명단에 다른 학생 그림이 있으면 몬스터 방울에 차례로 태웁니다.
+    const friends=s.friends?team.heroes.filter(h=>h.source&&h!==currentHero()):[];
     for(const m of g.foes){
-      monster(m.x,m.y,m.r,m.boss);
+      if(friends.length){
+        circle(m.x,m.y,m.r+5,m.boss?"#ff9081":"#ba91ff");
+        sprite(ctx,friends[m.look%friends.length],m.x,m.y,m.r,g.p.x<m.x?-1:1,true,g.elapsed);
+      }else monster(m.x,m.y,m.r,m.boss);
       if(m.boss)label("대왕 "+m.hp,m.x,m.y+44,15);
     }
     for(const b of g.bullets){circle(b.x,b.y,8,"#ffcd5f");circle(b.x,b.y,5,"#fffbd1");}
@@ -1239,7 +1246,7 @@ const seed=JSON.parse($("data").textContent);
 const allModes=Object.keys(games), modes=seed.order||allModes;
 const editing=seed.view!=="play",isPrep=seed.view==="prep";
 const projectVersion=2;
-const fresh=k=>({settings:{title:games[k].title,diff:1,target:games[k].value,bonus:true},selected:0,second:1,
+const fresh=k=>({settings:{title:games[k].title,diff:1,target:games[k].value,bonus:true,friends:true},selected:0,second:1,
   get heroes(){return cast;}});
 let cast=[{...baseHero("별이"),id:"bot-1"},{...baseHero("달이"),id:"bot-2",skill:"guard"}];
 let teams=Object.fromEntries(allModes.map(k=>[k,fresh(k)]));
@@ -1321,7 +1328,7 @@ async function parseProjects(records){
       if(k==="C")requireValue(local.has(item.second)&&item.selected!==item.second);
       const target=integer(s.target,g.min,g.max);
       requireValue((target-g.min)%g.increment===0);
-      settings.set(k,{settings:{title:cleanName(s.title,18)||g.title,diff:integer(s.diff,0,2),bonus:s.bonus,target},
+      settings.set(k,{settings:{title:cleanName(s.title,18)||g.title,diff:integer(s.diff,0,2),bonus:s.bonus,friends:s.friends!==false,target},
         selected:item.selected,second:item.second});
     }
   }
@@ -1646,7 +1653,7 @@ async function addFiles(files){
     roster();reset();
     notify(ok+"장 추가"+(skipped?" · "+skipped+"장 제외. 최대 48장, 5MB 이하의 PNG를 확인하세요.":
       auto.blend?" · "+auto.blend+"장은 몸과 배경색이 비슷해 배경을 남겼어요. 캔바에서 배경색을 바꿔 보세요.":
-      auto.cut?" · 단색 배경을 지웠어요. 몸이 지워졌다면 편집에서 배경 지우기를 꺼 주세요.":
+      auto.cut?" · 단색 배경을 지웠어요. 편집에서 되돌릴 수 있어요.":
       " · 편집에서 배경과 능력을 바꿔 보세요."));
   }finally{busy(false);}
   if(ok===1&&!skipped)await editHero();
@@ -1677,6 +1684,7 @@ function switchMode(k){
   $("title").value=config.title;$("targetLabel").textContent=game.field;
   Object.assign($("target"),{min:game.min,max:game.max,step:game.increment,value:config.target});
   $("special").textContent=game.special;$("bonus").checked=config.bonus;
+  $("friendsRow").hidden=!game.friends;$("friendsText").textContent=game.friends||"";$("friends").checked=config.friends;
   $("guide").textContent=game.guide;$("tip").textContent=game.tip;
   $("duo").hidden=k!=="C";$("keys").hidden=k==="C";
   for(const b of $("keys").children){
@@ -1690,6 +1698,7 @@ function switchMode(k){
 }
 $("title").oninput=e=>{config.title=e.target.value;dirty=true;updateTitle();};
 $("bonus").onchange=e=>{config.bonus=e.target.checked;dirty=true;updateSettings();};
+$("friends").onchange=e=>{config.friends=e.target.checked;dirty=true;updateSettings();};
 $("target").oninput=e=>{config.target=Number(e.target.value);dirty=true;updateSettings();};
 for(const el of $("level").children)el.onclick=()=>{config.diff=Number(el.dataset.diff);dirty=true;updateSettings();};
 for(const b of document.querySelectorAll("[data-close]"))b.onclick=()=>b.closest("dialog").close();

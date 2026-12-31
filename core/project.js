@@ -4,7 +4,7 @@ const seed=JSON.parse($("data").textContent);
 const allModes=Object.keys(games), modes=seed.order||allModes;
 const editing=seed.view!=="play",isPrep=seed.view==="prep";
 const projectVersion=2;
-const fresh=k=>({settings:{title:games[k].title,diff:1,target:games[k].value,bonus:true},selected:0,second:1,
+const fresh=k=>({settings:{title:games[k].title,diff:1,target:games[k].value,bonus:true,friends:true},selected:0,second:1,
   get heroes(){return cast;}});
 let cast=[{...baseHero("별이"),id:"bot-1"},{...baseHero("달이"),id:"bot-2",skill:"guard"}];
 let teams=Object.fromEntries(allModes.map(k=>[k,fresh(k)]));
@@ -86,7 +86,7 @@ async function parseProjects(records){
       if(k==="C")requireValue(local.has(item.second)&&item.selected!==item.second);
       const target=integer(s.target,g.min,g.max);
       requireValue((target-g.min)%g.increment===0);
-      settings.set(k,{settings:{title:cleanName(s.title,18)||g.title,diff:integer(s.diff,0,2),bonus:s.bonus,target},
+      settings.set(k,{settings:{title:cleanName(s.title,18)||g.title,diff:integer(s.diff,0,2),bonus:s.bonus,friends:s.friends!==false,target},
         selected:item.selected,second:item.second});
     }
   }

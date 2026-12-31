@@ -55,6 +55,8 @@ for(const diff of [0,1,2])for(const bonus of [false,true])for(const skill of ["h
   const lv=B.init(s,h);lv.gems=Array.from({length:3},()=>({...lv.p}));
   const up=B.step(lv,s,.01,idle,h);assert.equal(new Set(up.options).size,3);
   up.choose(1);assert.equal(lv.level,2);assert.equal(lv.xp,0);
+  const crowd=B.init(s,h);for(let i=0;i<3;i++)B.spawn(crowd,s,B.levels[diff]);
+  assert.equal(crowd.foes.map(f=>f.look).join(","),"1,2,3");
   const full=B.init(s,h);
   assert.equal(B.cards.length,8);
   for (const card of B.cards)card[3](full);

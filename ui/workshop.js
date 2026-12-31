@@ -15,6 +15,7 @@ function switchMode(k){
   $("title").value=config.title;$("targetLabel").textContent=game.field;
   Object.assign($("target"),{min:game.min,max:game.max,step:game.increment,value:config.target});
   $("special").textContent=game.special;$("bonus").checked=config.bonus;
+  $("friendsRow").hidden=!game.friends;$("friendsText").textContent=game.friends||"";$("friends").checked=config.friends;
   $("guide").textContent=game.guide;$("tip").textContent=game.tip;
   $("duo").hidden=k!=="C";$("keys").hidden=k==="C";
   for(const b of $("keys").children){
@@ -28,6 +29,7 @@ function switchMode(k){
 }
 $("title").oninput=e=>{config.title=e.target.value;dirty=true;updateTitle();};
 $("bonus").onchange=e=>{config.bonus=e.target.checked;dirty=true;updateSettings();};
+$("friends").onchange=e=>{config.friends=e.target.checked;dirty=true;updateSettings();};
 $("target").oninput=e=>{config.target=Number(e.target.value);dirty=true;updateSettings();};
 for(const el of $("level").children)el.onclick=()=>{config.diff=Number(el.dataset.diff);dirty=true;updateSettings();};
 for(const b of document.querySelectorAll("[data-close]"))b.onclick=()=>b.closest("dialog").close();

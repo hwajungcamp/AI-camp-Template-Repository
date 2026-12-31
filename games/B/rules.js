@@ -10,7 +10,7 @@ Object.assign(games.B,{
     const side=Math.floor(rand(0,4)),n=++g.spawned;
     const big=n%6===0,quick=!big&&n%3===0;
     const m={x:side<2?side*(W+20)-10:rand(20,W-20),y:side<2?rand(75,450):side===2?52:H+10,
-      r:big?22:quick?13:17,hp:big?3:1,speed:level.speed*(big?.74:quick?1.5:1)*(1+.4*(1-g.time/s.target))};
+      r:big?22:quick?13:17,hp:big?3:1,speed:level.speed*(big?.74:quick?1.5:1)*(1+.4*(1-g.time/s.target)),look:n};
     if(near(m,g.p,135)){m.x=W-m.x;m.y=H+50-m.y;}
     g.foes.push(m);
   },
@@ -20,7 +20,7 @@ Object.assign(games.B,{
     movePlayer(g.p,c,dt,(152+18*h.speed)*g.pace*(h.skill==="haste"?1.2:1));
     if(s.bonus&&!g.bossSpawned&&g.time<=20){
       g.bossSpawned=true;
-      g.foes.push({x:g.p.x<400?720:80,y:75,r:32,speed:level.speed*.76,hp:level.bossHp,boss:true});
+      g.foes.push({x:g.p.x<400?720:80,y:75,r:32,speed:level.speed*.76,hp:level.bossHp,boss:true,look:0});
       sfx("level");
     }
     if(g.tick<=0&&g.foes.length<38){
@@ -71,10 +71,15 @@ Object.assign(games.B,{
         options:draw.map(x=>x[0]),cards:draw,choose:i=>{draw[i][3](g);g.xp-=g.level+2;g.level++;}};
     }
   },
-  draw(g){
+  draw(g,s){
     showSkills(g);
+    // 명단에 다른 학생 그림이 있으면 몬스터 방울에 차례로 태웁니다.
+    const friends=s.friends?team.heroes.filter(h=>h.source&&h!==currentHero()):[];
     for(const m of g.foes){
-      monster(m.x,m.y,m.r,m.boss);
+      if(friends.length){
+        circle(m.x,m.y,m.r+5,m.boss?"#ff9081":"#ba91ff");
+        sprite(ctx,friends[m.look%friends.length],m.x,m.y,m.r,g.p.x<m.x?-1:1,true,g.elapsed);
+      }else monster(m.x,m.y,m.r,m.boss);
       if(m.boss)label("대왕 "+m.hp,m.x,m.y+44,15);
     }
     for(const b of g.bullets){circle(b.x,b.y,8,"#ffcd5f");circle(b.x,b.y,5,"#fffbd1");}
